@@ -1,0 +1,137 @@
+name: "Verhub Release"
+description: "Publish a release to a self-hosted Verhub instance (creates a version for a project)."
+author: "Ivan Hanloth"
+
+branding:
+  icon: "upload-cloud"
+  color: "blue"
+
+inputs:
+  base-url:
+    description: "Verhub instance URL, e.g. https://verhub.example.com. An /api/v1 suffix is optional."
+    required: true
+  api-key:
+    description: "Verhub API key with the `versions:write` scope. Store it as a repository secret."
+    required: true
+  project-key:
+    description: "Target project key on the Verhub instance."
+    required: true
+
+  github-token:
+    description: >-
+      Token used to read the release (title, notes, assets) from the GitHub API. The default
+      workflow token is enough for public repos and for private repos with `contents: read`.
+    required: false
+    default: ${{ github.token }}
+  release-tag:
+    description: >-
+      Which GitHub release to publish: a tag such as `v1.2.3`, or `latest` for the newest
+      published release (prereleases included). Defaults to the tag of the triggering event.
+    required: false
+  fetch-release:
+    description: >-
+      Read the release from the GitHub API instead of relying on the event payload. Keep this on
+      when GitHub generates your release notes. Default: true.
+    required: false
+    default: "true"
+
+  version:
+    description: "Display version. Defaults to the release tag (or pushed tag) with any leading `v` stripped."
+    required: false
+  comparable-version:
+    description: >-
+      Version used for ordering and update rules, e.g. 1.2.3, 1.2.3-beta or 1.2.3-rc.2.
+      Derived from `version` when omitted.
+    required: false
+  title:
+    description: "Version title (max 128 chars). Defaults to the GitHub release name."
+    required: false
+  content:
+    description: "Release notes (max 4096 chars). Defaults to the GitHub release body."
+    required: false
+
+  download-url:
+    description: "Primary download URL (absolute, http/https)."
+    required: false
+  download-links:
+    description: >-
+      JSON array of download links: [{"url": "...", "name": "...", "platform": "..."}].
+      Max 32 entries.
+    required: false
+  include-release-assets:
+    description: "Append the GitHub release assets to `download-links`. Default: false."
+    required: false
+    default: "false"
+
+  is-latest:
+    description: "Mark as the project's latest version. `auto` (default) means: true unless the version is a preview."
+    required: false
+    default: "auto"
+  is-preview:
+    description: >-
+      Mark as a preview release. `auto` (default) means: true when the GitHub release is a
+      prerelease, or when the version carries a prerelease suffix.
+    required: false
+    default: "auto"
+  is-milestone:
+    description: "Mark as a milestone version. Default: false."
+    required: false
+    default: "false"
+  is-deprecated:
+    description: "Mark as deprecated, forcing clients on this version to update. Default: false."
+    required: false
+    default: "false"
+
+  platform:
+    description: "Single client platform: ios, android, windows, mac or web."
+    required: false
+  platforms:
+    description: "Comma-separated client platforms, e.g. `windows, mac`. Max 8."
+    required: false
+  published-at:
+    description: >-
+      Publish time as a UNIX timestamp (seconds) or an ISO-8601 date.
+      Defaults to the GitHub release publish time, and then to the server's clock.
+    required: false
+  custom-data:
+    description: "Arbitrary JSON object stored alongside the version."
+    required: false
+
+  on-conflict:
+    description: >-
+      What to do when the version already exists: `fail` (default) or `skip`, which makes
+      re-runs a no-op.
+    required: false
+    default: "fail"
+  dry-run:
+    description: "Validate the inputs and print the request body without calling Verhub. Default: false."
+    required: false
+    default: "false"
+  timeout-ms:
+    description: "Per-request timeout in milliseconds. Default: 30000."
+    required: false
+    default: "30000"
+  max-retries:
+    description: "Retries for timeouts and 5xx/429 responses. Default: 2."
+    required: false
+    default: "2"
+
+outputs:
+  version-id:
+    description: "ID of the created version (empty on skip or dry-run)."
+  version:
+    description: "The display version that was published."
+  comparable-version:
+    description: "The comparable version that was published."
+  is-preview:
+    description: "Whether the version was published as a preview."
+  created:
+    description: "`true` when a new version was created."
+  skipped:
+    description: "`true` when the version already existed and `on-conflict: skip` was set."
+  project-url:
+    description: "URL of the project's Verhub landing page."
+
+runs:
+  using: "node20"
+  main: "dist/index.js"
